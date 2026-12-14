@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Evrikas</title><link rel="stylesheet" href="stil.css"></head>
+<body>
+<main>
+  <header><h1>Evrikas</h1><p class="alt">Alt-tab yapmadan, her yerde çeviri.</p></header>
+
+  <section class="kart" id="kurulum" hidden>
+    <p>Çevirinin çalışması için model bir kez indirilecek (yaklaşık 1,1 GB). Sonrası internetsiz ve sınırsız.</p>
+    <progress id="ilerleme" max="100" value="0" hidden></progress>
+    <button id="indir">Modeli indir</button>
+  </section>
+
+  <section class="kart">
+    <label>Benim dilim <select id="benim_dilim"></select></label>
+    <label>Karşıdakinin dili <select id="hedef_dil"></select></label>
+    <label>Konuşma tonu
+      <select id="ton"><option value="samimi">Samimi</option><option value="oyuncu">Oyuncu ağzı</option><option value="resmi">Resmi</option></select>
+    </label>
+    <label>Modeli bellekten at
+      <select id="bosta_kapat_sn"><option value="0">İş bitince hemen</option><option value="60">1 dakika sonra</option><option value="600">10 dakika sonra</option><option value="-1">Hiçbir zaman</option></select>
+    </label>
+    <label>Ekran kartını kullan <input type="checkbox" id="ekran_karti"></label>
+  </section>
+
+  <section class="kart">
+    <label>Yaz ve gönder <input type="text" id="kisayol_kutu"></label>
+    <label>Seçili yazıyı oku <input type="text" id="kisayol_oku"></label>
+    <label>Yazdığını yerinde çevir <input type="text" id="kisayol_yerinde"></label>
+    <label>Ekrandan alan seçip oku <input type="text" id="kisayol_ekran"></label>
+  </section>
+
+  <p class="alt" id="bilgi"></p>
+  <button id="kaydet">Kaydet</button>
+  <button id="guncelle" class="ikinci">Güncellemeleri denetle</button>
+  <p class="durum" id="durum" role="status"></p>
+</main>
+<script src="diller.js"></script>
+<script src="ana.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/llama/*
+!src-tauri/llama/BENI-OKU.txt
+*.key
+*.gguf
