@@ -12,10 +12,46 @@ pub fn istem(metin: &str, hedef: &str, ton: &str) -> String {
         "resmi" => "Use a polite and formal register.",
         _ => "Use natural, friendly everyday chat language, as a native speaker would write it.",
     };
+    let sozluk = oyun_sozlugu(metin, hedef);
     format!(
-        "Translate the following text into {hedef}. {uslup} \
+        "Translate the following text into {hedef}. {uslup}{sozluk} \
          Only output the translated result without any additional explanation:\n\n{metin}"
     )
+}
+
+/// Küçük modelin sık yanlış çevirdiği oyun sözleri (yalnızca Türkçeye).
+fn oyun_sozlugu(metin: &str, hedef: &str) -> String {
+    const SOZLER: [(&str, &str); 6] = [
+        ("lol", "lol"),
+        ("grind", "kasmak"),
+        ("guild", "lonca"),
+        ("afk", "afk"),
+        ("noob", "çaylak"),
+        ("gg", "gg"),
+    ];
+    if hedef != "Turkish" {
+        return String::new();
+    }
+    let kucuk = metin.to_lowercase();
+    let kelimeler: Vec<&str> = kucuk.split(|c: char| !c.is_alphanumeric()).collect();
+    SOZLER
+        .iter()
+        .filter(|(s, _)| kelimeler.contains(s))
+        .map(|(s, t)| format!(" Translate \"{s}\" as \"{t}\"."))
+        .collect()
+}
+
+/// Ekran okuma sohbetteki "lol"u sık sık "101" sanıyor.
+pub fn ocr_duzelt(satir: &str) -> String {
+    let mut kelimeler: Vec<&str> = satir.split_whitespace().collect();
+    let son = kelimeler.len().saturating_sub(1);
+    for (i, k) in kelimeler.iter_mut().enumerate() {
+        // Tek başına "101" sayı olabilir; yalnızca cümle sonundaysa değiştir.
+        if matches!(*k, "1ol" | "lo1" | "1o1" | "l0l" | "101") && (*k != "101" || (i == son && i > 0)) {
+            *k = "lol";
+        }
+    }
+    kelimeler.join(" ")
 }
 
 /// `parca`, çeviri geldikçe o ana kadarki yazıyla çağrılır.
@@ -79,6 +115,21 @@ mod testler {
         assert!(i.contains("into English"));
         assert!(i.contains("gamer"));
         assert!(i.ends_with("selam kanka"));
+    }
+
+    #[test]
+    fn ekran_okuma_lol_duzeltir() {
+        assert_eq!(ocr_duzelt("that's just how it is 101"), "that's just how it is lol");
+        assert_eq!(ocr_duzelt("room 101 is open"), "room 101 is open");
+        assert_eq!(ocr_duzelt("101"), "101");
+    }
+
+    #[test]
+    fn oyun_sozlugu_yalnizca_gecen_kelimeler() {
+        let s = oyun_sozlugu("u can grind levels first", "Turkish");
+        assert!(s.contains("kasmak") && !s.contains("lonca"));
+        assert!(oyun_sozlugu("egg", "Turkish").is_empty());
+        assert!(oyun_sozlugu("grind", "English").is_empty());
     }
 
     #[test]

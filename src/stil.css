@@ -19,7 +19,7 @@ progress{width:100%;height:8px;accent-color:var(--vurgu)}
 .yuzen{height:100vh;background:var(--kart);border:1px solid var(--cizgi);padding:12px;display:grid;gap:8px;align-content:start}
 .yuzen textarea{width:100%;resize:none}
 .sira{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#metin-balon{overflow:auto;max-height:calc(100vh - 26px);user-select:text}
+#metin-balon{white-space:pre-wrap;overflow:auto;max-height:calc(100vh - 26px);user-select:text}
 .secim{background:rgb(0 0 0/.3);cursor:crosshair;height:100vh;overflow:hidden}
 #kutu-secim{position:fixed;border:2px solid var(--vurgu);background:rgb(124 108 255/.15)}
 .secim p{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--kart);padding:8px 14px;border-radius:8px;pointer-events:none}

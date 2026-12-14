@@ -63,7 +63,7 @@ fn calistir(app: AppHandle, is: Is) {
         let sonuc = match is {
             Is::Oku => yapistir::al(false).and_then(|m| {
                 balon(&app, "bekle", "Çevriliyor…");
-                let c = ceviri::cevir(&app, &m, &a.benim_dilim, "samimi", |p| balon(&app, "bekle", p))?;
+                let c = ceviri::cevir(&app, &m, &a.benim_dilim, "oyuncu", |p| balon(&app, "bekle", p))?;
                 balon(&app, "sonuc", &c);
                 Ok(())
             }),
@@ -188,8 +188,20 @@ fn ekran_sec(app: AppHandle, x: f64, y: f64, w: f64, h: f64) {
     let px = |d: f64| (d * olcek).round() as i32;
     let sonuc = ekran::oku(konum.x + px(x), konum.y + px(y), px(w), px(h)).and_then(|metin| {
         balon(&app, "bekle", "Çevriliyor…");
-        let c = ceviri::cevir(&app, &metin, &a.benim_dilim, "samimi", |p| balon(&app, "bekle", p))?;
-        balon(&app, "sonuc", &c);
+        // Her satır ayrı bir mesaj: tek tek çevir ki birbirine karışmasın.
+        let mut cikti = String::new();
+        for satir in metin.lines() {
+            let satir = ceviri::ocr_duzelt(satir);
+            if satir.is_empty() {
+                continue;
+            }
+            let c = ceviri::cevir(&app, &satir, &a.benim_dilim, "oyuncu", |p| {
+                balon(&app, "bekle", &format!("{cikti}{p}"))
+            })?;
+            cikti.push_str(&c.replace('\n', " "));
+            cikti.push('\n');
+        }
+        balon(&app, "sonuc", cikti.trim_end());
         Ok(())
     });
     if let Err(h) = sonuc {
