@@ -48,7 +48,7 @@ fn kopyala(pano: &mut Clipboard) -> Result<Option<String>, String> {
 pub fn al(hepsini: bool) -> Result<String, String> {
     let mut pano = Clipboard::new().map_err(|e| e.to_string())?;
     let eski = pano.get_text().ok();
-    bekle(120); // kullanıcı tuşları bıraksın
+    bekle(40); // kullanıcı tuşları bıraksın
     let mut metin = kopyala(&mut pano)?;
     if metin.is_none() && hepsini {
         ctrl('a')?;

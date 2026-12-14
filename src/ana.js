@@ -1,7 +1,7 @@
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
-const METIN = ["benim_dilim", "hedef_dil", "ton", "kisayol_kutu", "kisayol_oku", "kisayol_yerinde"];
+const METIN = ["benim_dilim", "hedef_dil", "ton", "kisayol_kutu", "kisayol_oku", "kisayol_yerinde", "kisayol_ekran"];
 
 function durum(yazi, hata = false) {
   $("durum").textContent = yazi;
@@ -54,6 +54,20 @@ $("guncelle").onclick = async () => {
 listen("indirme", (e) => {
   $("ilerleme").value = e.payload;
   durum(`İndiriliyor… %${e.payload}`);
+});
+
+let aygit = "";
+let sure = "";
+function bilgi() {
+  $("bilgi").textContent = [aygit && `Ekran kartı: ${aygit}`, sure].filter(Boolean).join(" · ");
+}
+listen("sure", (e) => {
+  sure = `Son çeviri: ${(e.payload / 1000).toFixed(1)} sn`;
+  bilgi();
+});
+invoke("aygit_bilgisi").then((a) => {
+  aygit = a;
+  bilgi();
 });
 
 yukle();

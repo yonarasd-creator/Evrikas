@@ -14,6 +14,7 @@ pub struct Ayarlar {
     pub kisayol_kutu: String,
     pub kisayol_oku: String,
     pub kisayol_yerinde: String,
+    pub kisayol_ekran: String,
 }
 
 impl Default for Ayarlar {
@@ -27,6 +28,7 @@ impl Default for Ayarlar {
             kisayol_kutu: "Alt+Q".into(),
             kisayol_oku: "Alt+W".into(),
             kisayol_yerinde: "Alt+E".into(),
+            kisayol_ekran: "Alt+S".into(),
         }
     }
 }

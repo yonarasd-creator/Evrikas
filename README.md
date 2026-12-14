@@ -12,6 +12,9 @@ Alt-tab yapmadan her yerde (oyun, Discord, tarayıcı) doğal çeviri. Çeviri k
 | **Alt+Q** | Küçük kutu açılır; yaz, Enter'a bas, çevirisi önceki pencereye yapıştırılır |
 | **Alt+W** | Seçili yazının Türkçesini imlecin yanında gösterir |
 | **Alt+E** | Yazı kutusuna yazdığını yerinde çevirir (göndermeden önce kontrol et) |
+| **Alt+S** | Ekrandan alan seçersin, içindeki yazıyı okuyup Türkçesini gösterir |
+
+Alt+S, Windows'un kendi yazı tanımasını kullanır. Rusça, Çince gibi Latin olmayan yazılar için Windows Ayarları'ndan o dili eklemen gerekir.
 
 Alt+E, seçim yoksa yazı kutusunun tamamını seçer; belge düzenlerken önce çevirmek istediğin yeri seç.
 
@@ -34,4 +37,4 @@ Otomatik güncelleme için bir kez: **Settings → Secrets and variables → Act
 [Tauri](https://tauri.app) · [llama.cpp](https://github.com/ggml-org/llama.cpp) · [Hy-MT2 1.8B](https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF) (Apache-2.0)
 
 ## Sırada
-Ekrandan okuma, sesli çeviri, kişisel sözlük, son mesajları bağlam olarak kullanma.
+Sesli çeviri, kişisel sözlük, son mesajları bağlam olarak kullanma.

@@ -2,6 +2,7 @@
 
 mod ayarlar;
 mod ceviri;
+mod ekran;
 mod motor;
 mod yapistir;
 
@@ -10,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, WindowEvent,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_updater::UpdaterExt;
@@ -23,10 +24,15 @@ enum Is {
     Kutu,
     Oku,
     Yerinde,
+    Ekran,
 }
 
 fn balon(app: &AppHandle, tur: &str, metin: &str) {
     if let Some(p) = app.get_webview_window("balon") {
+        // Yazı uzadıkça balon büyür.
+        let satir: usize = metin.lines().map(|s| s.chars().count() / 48 + 1).sum();
+        let yukseklik = (30 + satir * 21).clamp(56, 320);
+        let _ = p.set_size(LogicalSize::new(380.0, yukseklik as f64));
         if let Ok(k) = app.cursor_position() {
             let _ = p.set_position(PhysicalPosition::new(k.x + 16.0, k.y + 16.0));
         }
@@ -45,6 +51,10 @@ fn calistir(app: AppHandle, is: Is) {
         }
         return;
     }
+    if let Is::Ekran = is {
+        secim_ac(&app);
+        return;
+    }
     if MESGUL.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -53,13 +63,13 @@ fn calistir(app: AppHandle, is: Is) {
         let sonuc = match is {
             Is::Oku => yapistir::al(false).and_then(|m| {
                 balon(&app, "bekle", "Çevriliyor…");
-                let c = ceviri::cevir(&app, &m, &a.benim_dilim, "samimi")?;
+                let c = ceviri::cevir(&app, &m, &a.benim_dilim, "samimi", |p| balon(&app, "bekle", p))?;
                 balon(&app, "sonuc", &c);
                 Ok(())
             }),
             _ => yapistir::al(true).and_then(|m| {
                 balon(&app, "bekle", "Çevriliyor…");
-                let c = ceviri::cevir(&app, &m, &a.hedef_dil, &a.ton)?;
+                let c = ceviri::cevir(&app, &m, &a.hedef_dil, &a.ton, |_| {})?;
                 if let Some(p) = app.get_webview_window("balon") {
                     let _ = p.hide();
                 }
@@ -80,6 +90,7 @@ fn kisayollari_kur(app: &AppHandle, a: &Ayarlar) -> Result<(), String> {
         (&a.kisayol_kutu, Is::Kutu),
         (&a.kisayol_oku, Is::Oku),
         (&a.kisayol_yerinde, Is::Yerinde),
+        (&a.kisayol_ekran, Is::Ekran),
     ] {
         gs.on_shortcut(tus.as_str(), move |app, _, olay| {
             if olay.state == ShortcutState::Released {
@@ -125,16 +136,71 @@ fn model_indir(app: AppHandle) -> Result<(), String> {
 #[tauri::command(async)]
 fn kutu_gonder(app: AppHandle, metin: String, hedef: String) -> Result<(), String> {
     let a = ayarlar::yukle(&app);
-    let c = ceviri::cevir(&app, &metin, &hedef, &a.ton)?;
+    let c = ceviri::cevir(&app, &metin, &hedef, &a.ton, |_| {})?;
     if let Some(p) = app.get_webview_window("kutu") {
         p.hide().map_err(|e| e.to_string())?;
     }
-    std::thread::sleep(std::time::Duration::from_millis(200));
+    std::thread::sleep(std::time::Duration::from_millis(100));
     // Kutu artık gizli: hata olursa balonda göster.
     if let Err(h) = yapistir::yaz(&c) {
         balon(&app, "hata", &h);
     }
     Ok(())
+}
+
+/// Seçim katmanını imlecin bulunduğu ekranın tamamına açar.
+fn secim_ac(app: &AppHandle) {
+    let Some(p) = app.get_webview_window("secim") else {
+        return;
+    };
+    let ekran = app
+        .cursor_position()
+        .ok()
+        .and_then(|k| app.monitor_from_point(k.x, k.y).ok().flatten());
+    if let Some(e) = ekran {
+        let _ = p.set_position(*e.position());
+        let _ = p.set_size(*e.size());
+    }
+    if let Some(b) = app.get_webview_window("balon") {
+        let _ = b.hide();
+    }
+    let _ = p.emit("sec", ());
+    let _ = p.show();
+    let _ = p.set_focus();
+}
+
+/// Seçilen alanı (sayfa pikseli) okur ve kendi diline çevirir.
+#[tauri::command(async)]
+fn ekran_sec(app: AppHandle, x: f64, y: f64, w: f64, h: f64) {
+    let Some(p) = app.get_webview_window("secim") else {
+        return;
+    };
+    let (Ok(olcek), Ok(konum)) = (p.scale_factor(), p.inner_position()) else {
+        return;
+    };
+    let _ = p.hide();
+    if MESGUL.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    // Katman ekrandan tamamen kalksın, yoksa görüntüye o da girer.
+    std::thread::sleep(std::time::Duration::from_millis(120));
+    let a = ayarlar::yukle(&app);
+    let px = |d: f64| (d * olcek).round() as i32;
+    let sonuc = ekran::oku(konum.x + px(x), konum.y + px(y), px(w), px(h)).and_then(|metin| {
+        balon(&app, "bekle", "Çevriliyor…");
+        let c = ceviri::cevir(&app, &metin, &a.benim_dilim, "samimi", |p| balon(&app, "bekle", p))?;
+        balon(&app, "sonuc", &c);
+        Ok(())
+    });
+    if let Err(h) = sonuc {
+        balon(&app, "hata", &h);
+    }
+    MESGUL.store(false, Ordering::SeqCst);
+}
+
+#[tauri::command(async)]
+fn aygit_bilgisi(app: AppHandle) -> String {
+    motor::aygit(&app)
 }
 
 #[tauri::command]
@@ -165,7 +231,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(motor::Motor::default())
         .invoke_handler(tauri::generate_handler![
-            ayar_getir, ayar_kaydet, model_var, model_indir, kutu_gonder, guncelle
+            ayar_getir, ayar_kaydet, model_var, model_indir, kutu_gonder, guncelle, ekran_sec, aygit_bilgisi
         ])
         .setup(|app| {
             let h = app.handle().clone();

@@ -1,5 +1,5 @@
 {
   "identifier": "default",
-  "windows": ["main", "kutu", "balon"],
+  "windows": ["main", "kutu", "balon", "secim"],
   "permissions": ["core:default", "core:window:allow-hide", "core:window:allow-start-dragging"]
 }

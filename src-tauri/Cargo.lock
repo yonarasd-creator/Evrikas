@@ -1019,7 +1019,7 @@ dependencies = [
 
 [[package]]
 name = "evrikas"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "enigo",
@@ -1031,6 +1031,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "ureq",
+ "windows 0.61.3",
 ]
 
 [[package]]

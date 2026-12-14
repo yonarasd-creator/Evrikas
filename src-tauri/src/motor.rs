@@ -106,7 +106,7 @@ pub fn hazirla(app: &AppHandle) -> Result<u16, String> {
     komut
         .arg("-m")
         .arg(&model)
-        .args(["--host", "127.0.0.1", "-c", "2048", "-ngl", katman])
+        .args(["--host", "127.0.0.1", "-c", "2048", "--parallel", "1", "-ngl", katman])
         .args(["--port", &port.to_string()])
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -120,6 +120,10 @@ pub fn hazirla(app: &AppHandle) -> Result<u16, String> {
     let basla = Instant::now();
     loop {
         if ureq::get(&saglik).call().is_ok() {
+            // Isıtma: ekran kartında ilk çeviri yavaş olur, onu şimdiden yap.
+            let _ = ureq::post(format!("http://127.0.0.1:{port}/v1/chat/completions")).send_json(
+                serde_json::json!({"messages":[{"role":"user","content":"hi"}],"max_tokens":8}),
+            );
             *surec = Some((cocuk, port));
             return Ok(port);
         }
@@ -132,4 +136,28 @@ pub fn hazirla(app: &AppHandle) -> Result<u16, String> {
         }
         std::thread::sleep(Duration::from_millis(200));
     }
+}
+
+/// Motorun gördüğü ekran kartı (yavaşlığın sebebini anlamak için).
+pub fn aygit(app: &AppHandle) -> String {
+    let Ok(yol) = sunucu_yolu(app) else {
+        return "bilinmiyor".into();
+    };
+    let mut komut = Command::new(yol);
+    komut.arg("--list-devices");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        komut.creation_flags(0x0800_0000);
+    }
+    let Ok(c) = komut.output() else {
+        return "bilinmiyor".into();
+    };
+    let cikti = String::from_utf8_lossy(&c.stdout).into_owned() + &String::from_utf8_lossy(&c.stderr);
+    cikti
+        .lines()
+        .map(str::trim)
+        .find(|s| s.starts_with("Vulkan"))
+        .map(String::from)
+        .unwrap_or_else(|| "bulunamadı, işlemci kullanılıyor".into())
 }
