@@ -101,12 +101,18 @@ pub fn hazirla(app: &AppHandle) -> Result<u16, String> {
         .and_then(|l| l.local_addr())
         .map_err(|e| e.to_string())?
         .port();
-    let katman = if crate::ayarlar::yukle(app).ekran_karti { "99" } else { "0" };
+    // Kapalıyken "-ngl 0" yetmez, bazı işlemler yine grafiğe gider: aygıtı tamamen kapat.
+    let grafik: &[&str] = if crate::ayarlar::yukle(app).ekran_karti {
+        &["-ngl", "99"]
+    } else {
+        &["--device", "none", "-ngl", "0"]
+    };
     let mut komut = Command::new(sunucu_yolu(app)?);
     komut
         .arg("-m")
         .arg(&model)
-        .args(["--host", "127.0.0.1", "-c", "2048", "--parallel", "1", "-ngl", katman])
+        .args(["--host", "127.0.0.1", "-c", "2048", "--parallel", "1"])
+        .args(grafik)
         .args(["--port", &port.to_string()])
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -154,10 +160,10 @@ pub fn aygit(app: &AppHandle) -> String {
         return "bilinmiyor".into();
     };
     let cikti = String::from_utf8_lossy(&c.stdout).into_owned() + &String::from_utf8_lossy(&c.stderr);
-    cikti
-        .lines()
-        .map(str::trim)
-        .find(|s| s.starts_with("Vulkan"))
-        .map(String::from)
-        .unwrap_or_else(|| "bulunamadı, işlemci kullanılıyor".into())
+    let kartlar: Vec<&str> = cikti.lines().map(str::trim).filter(|s| s.starts_with("Vulkan")).collect();
+    if kartlar.is_empty() {
+        "bulunamadı, işlemci kullanılıyor".into()
+    } else {
+        kartlar.join(" + ")
+    }
 }

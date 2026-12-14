@@ -117,6 +117,10 @@ fn ayar_kaydet(app: AppHandle, yeni: Ayarlar) -> Result<(), String> {
     ayarlar::kaydet(&app, &yeni)?;
     if eski.ekran_karti != yeni.ekran_karti {
         app.state::<motor::Motor>().durdur();
+        // Yeni ayarla arkada hemen aç: ilk çeviri beklemesin.
+        std::thread::spawn(move || {
+            let _ = motor::hazirla(&app);
+        });
     }
     Ok(())
 }

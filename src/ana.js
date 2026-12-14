@@ -22,6 +22,7 @@ $("kaydet").onclick = async () => {
   yeni.ekran_karti = $("ekran_karti").checked;
   try {
     await invoke("ayar_kaydet", { yeni });
+    bilgi();
     durum("Kaydedildi.");
   } catch (e) {
     durum(String(e), true);
@@ -59,7 +60,7 @@ listen("indirme", (e) => {
 let aygit = "";
 let sure = "";
 function bilgi() {
-  $("bilgi").textContent = [aygit && `Ekran kartı: ${aygit}`, sure].filter(Boolean).join(" · ");
+  $("bilgi").textContent = [aygit && ($("ekran_karti").checked ? `Ekran kartı: ${aygit}` : "İşlemci kullanılıyor"), sure].filter(Boolean).join(" · ");
 }
 listen("sure", (e) => {
   sure = `Son çeviri: ${(e.payload / 1000).toFixed(1)} sn`;
