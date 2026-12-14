@@ -32,7 +32,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo ggml-org/llama.cpp --pattern 'llama-*-bin-win-vulkan-x64.zip' --output llama.zip
+          gh api 'repos/ggml-org/llama.cpp/releases?per_page=30' > surumler.json
+          # Dosya adları sürümden sürüme değişebiliyor: en yeni Windows + Vulkan + x64 zip'ini seç.
+          URL=$(jq -r '[.[].assets[] | select(.name | test("win.*vulkan.*x64.*[.]zip$"))][0].browser_download_url // empty' surumler.json)
+          if [ -z "$URL" ]; then
+            jq -r '.[0:3][] | .tag_name, (.assets[].name)' surumler.json
+            echo "::error::llama.cpp Windows Vulkan paketi bulunamadı."
+            exit 1
+          fi
+          echo "İndiriliyor: $URL"
+          curl -fsSL "$URL" -o llama.zip
           7z x llama.zip -ollama-zip > /dev/null
           D=$(dirname "$(find llama-zip -name llama-server.exe | head -1)")
           cp "$D"/llama-server.exe "$D"/*.dll src-tauri/llama/
