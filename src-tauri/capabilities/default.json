@@ -1,0 +1,5 @@
+{
+  "identifier": "default",
+  "windows": ["main", "kutu", "balon"],
+  "permissions": ["core:default", "core:window:allow-hide", "core:window:allow-start-dragging"]
+}

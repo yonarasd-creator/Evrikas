@@ -1,0 +1,1 @@
+Derleme sirasinda llama.cpp dosyalari (llama-server.exe) buraya kopyalanir.
