@@ -69,8 +69,10 @@ pub fn cevir(
     if metin.chars().count() > 1500 {
         return Err("Yazı çok uzun (en fazla 1500 karakter).".into());
     }
-    let port = motor::hazirla(app)?;
+    let _kullanim = motor::kullan(app);
+    // Süreye motorun açılışı da dahil: kullanıcının gerçekten beklediği süre.
     let basla = Instant::now();
+    let port = motor::hazirla(app)?;
     let istek = json!({
         "messages": [{ "role": "user", "content": istem(metin, hedef, ton) }],
         "temperature": 0.3,

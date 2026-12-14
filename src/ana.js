@@ -14,12 +14,14 @@ async function yukle() {
   const a = await invoke("ayar_getir");
   for (const k of METIN) $(k).value = a[k];
   $("ekran_karti").checked = a.ekran_karti;
+  $("bosta_kapat_sn").value = a.bosta_kapat_sn;
   $("kurulum").hidden = await invoke("model_var");
 }
 
 $("kaydet").onclick = async () => {
   const yeni = Object.fromEntries(METIN.map((k) => [k, $(k).value.trim()]));
   yeni.ekran_karti = $("ekran_karti").checked;
+  yeni.bosta_kapat_sn = Number($("bosta_kapat_sn").value);
   try {
     await invoke("ayar_kaydet", { yeni });
     bilgi();

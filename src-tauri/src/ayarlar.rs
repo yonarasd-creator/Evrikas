@@ -11,6 +11,8 @@ pub struct Ayarlar {
     /// "samimi" | "oyuncu" | "resmi"
     pub ton: String,
     pub ekran_karti: bool,
+    /// Motor bu kadar saniye kullanılmazsa kapanır. 0: hemen, -1: hiç.
+    pub bosta_kapat_sn: i64,
     pub kisayol_kutu: String,
     pub kisayol_oku: String,
     pub kisayol_yerinde: String,
@@ -24,6 +26,7 @@ impl Default for Ayarlar {
             hedef_dil: "English".into(),
             ton: "samimi".into(),
             ekran_karti: true,
+            bosta_kapat_sn: 0,
             // Ctrl+Alt kullanılmaz: Türkçe klavyede AltGr ile aynı şeydir.
             kisayol_kutu: "Alt+Q".into(),
             kisayol_oku: "Alt+W".into(),

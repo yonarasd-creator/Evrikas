@@ -41,7 +41,19 @@ fn balon(app: &AppHandle, tur: &str, metin: &str) {
     }
 }
 
+/// Motoru arkada yüklemeye başlar.
+fn on_yukle(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if model_var(app.clone()) {
+            let _ = motor::hazirla(&app);
+        }
+    });
+}
+
 fn calistir(app: AppHandle, is: Is) {
+    // Kısayola basılır basılmaz: kullanıcı yazarken ya da alan seçerken hazırlansın.
+    on_yukle(&app);
     if let Is::Kutu = is {
         if let Some(p) = app.get_webview_window("kutu") {
             let _ = p.center();
@@ -117,10 +129,6 @@ fn ayar_kaydet(app: AppHandle, yeni: Ayarlar) -> Result<(), String> {
     ayarlar::kaydet(&app, &yeni)?;
     if eski.ekran_karti != yeni.ekran_karti {
         app.state::<motor::Motor>().durdur();
-        // Yeni ayarla arkada hemen aç: ilk çeviri beklemesin.
-        std::thread::spawn(move || {
-            let _ = motor::hazirla(&app);
-        });
     }
     Ok(())
 }
@@ -269,12 +277,11 @@ fn main() {
                 tepsi = tepsi.icon(ikon.clone());
             }
             tepsi.build(app)?;
-            // Model hazırsa motoru arkada ısıt: ilk çeviri beklemesin.
-            std::thread::spawn(move || {
-                if model_var(h.clone()) {
-                    let _ = motor::hazirla(&h);
-                }
-            });
+            motor::bekci(h.clone());
+            // "Hiç kapatma" seçiliyse baştan yükle.
+            if ayarlar::yukle(&h).bosta_kapat_sn < 0 {
+                on_yukle(&h);
+            }
             Ok(())
         })
         .on_window_event(|p, e| {

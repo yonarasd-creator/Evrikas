@@ -5,7 +5,10 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     process::{Child, Command, Stdio},
-    sync::Mutex,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Mutex,
+    },
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
@@ -18,6 +21,58 @@ const MODEL_ADRESI: &str =
 pub struct Motor {
     surec: Mutex<Option<(Child, u16)>>,
     indiriliyor: Mutex<()>,
+    /// Süren çeviri sayısı ve son kullanım anı.
+    aktif: AtomicUsize,
+    son: Mutex<Option<Instant>>,
+}
+
+/// Yaşadığı sürece motor "kullanımda" sayılır.
+pub struct Kullanim(AppHandle);
+
+impl Drop for Kullanim {
+    fn drop(&mut self) {
+        let motor = self.0.state::<Motor>();
+        *motor.son.lock().unwrap() = Some(Instant::now());
+        motor.aktif.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+pub fn kullan(app: &AppHandle) -> Kullanim {
+    app.state::<Motor>().aktif.fetch_add(1, Ordering::SeqCst);
+    Kullanim(app.clone())
+}
+
+pub fn kapanmali(bosta: Duration, ayar_sn: i64) -> bool {
+    // "Hemen" de birkaç saniye bekler: art arda basınca baştan yüklenmesin.
+    ayar_sn >= 0 && bosta >= Duration::from_secs((ayar_sn as u64).max(3))
+}
+
+/// Arka planda boşta kalan motoru kapatır.
+pub fn bekci(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        let motor = app.state::<Motor>();
+        let acik = |ad: &str| {
+            app.get_webview_window(ad).and_then(|p| p.is_visible().ok()).unwrap_or(false)
+        };
+        if motor.aktif.load(Ordering::SeqCst) > 0 || acik("kutu") || acik("secim") {
+            *motor.son.lock().unwrap() = Some(Instant::now());
+            continue;
+        }
+        let Some(bosta) = motor.son.lock().unwrap().map(|s| s.elapsed()) else {
+            continue;
+        };
+        if kapanmali(bosta, crate::ayarlar::yukle(&app).bosta_kapat_sn) {
+            // Yükleme sürüyorsa kilit doludur; sonraki turda bakılır.
+            if let Ok(mut surec) = motor.surec.try_lock() {
+                if let Some((mut c, _)) = surec.take() {
+                    let _ = c.kill();
+                    let _ = c.wait();
+                }
+                *motor.son.lock().unwrap() = None;
+            }
+        }
+    });
 }
 
 impl Motor {
@@ -86,6 +141,7 @@ fn sunucu_yolu(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// Motor çalışmıyorsa başlatır, hazır olunca port numarasını döner.
 pub fn hazirla(app: &AppHandle) -> Result<u16, String> {
+    let _kullanim = kullan(app);
     let motor = app.state::<Motor>();
     let mut surec = motor.surec.lock().unwrap();
     if let Some((cocuk, port)) = surec.as_mut() {
@@ -126,10 +182,12 @@ pub fn hazirla(app: &AppHandle) -> Result<u16, String> {
     let basla = Instant::now();
     loop {
         if ureq::get(&saglik).call().is_ok() {
-            // Isıtma: ekran kartında ilk çeviri yavaş olur, onu şimdiden yap.
-            let _ = ureq::post(format!("http://127.0.0.1:{port}/v1/chat/completions")).send_json(
-                serde_json::json!({"messages":[{"role":"user","content":"hi"}],"max_tokens":8}),
-            );
+            // Isıtma yalnızca motor sürekli açıksa: yoksa ilk çeviriyi geciktirir.
+            if crate::ayarlar::yukle(app).bosta_kapat_sn < 0 {
+                let _ = ureq::post(format!("http://127.0.0.1:{port}/v1/chat/completions")).send_json(
+                    serde_json::json!({"messages":[{"role":"user","content":"hi"}],"max_tokens":8}),
+                );
+            }
             *surec = Some((cocuk, port));
             return Ok(port);
         }
@@ -165,5 +223,20 @@ pub fn aygit(app: &AppHandle) -> String {
         "bulunamadı, işlemci kullanılıyor".into()
     } else {
         kartlar.join(" + ")
+    }
+}
+
+#[cfg(test)]
+mod testler {
+    use super::*;
+
+    #[test]
+    fn bosta_kapanma_suresi() {
+        let sn = Duration::from_secs;
+        assert!(!kapanmali(sn(1), 0));
+        assert!(kapanmali(sn(3), 0));
+        assert!(!kapanmali(sn(59), 60));
+        assert!(kapanmali(sn(60), 60));
+        assert!(!kapanmali(sn(9999), -1));
     }
 }
